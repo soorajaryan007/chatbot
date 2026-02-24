@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🤖 VoiceRAG Chatbot</title>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --border: #2d3748;
+    --user-bubble: #312e81;
+    --bot-bubble: #1e293b;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 300px;
+    min-width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-header {
+    padding: 20px 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-icon {
+    font-size: 1.6rem;
+    filter: drop-shadow(0 0 8px #7c3aed88);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+    display: inline-block;
+    box-shadow: 0 0 6px var(--accent3);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .section {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Model selector */
+  select {
+    width: 100%;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  select:hover, select:focus { border-color: var(--accent); }
+
+  /* Toggle switches */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+  }
+
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+  }
+
+  .switch {
+    position: relative;
+    width: 38px;
+    height: 20px;
+  }
+  .switch input { display: none; }
+  .slider {
+    position: absolute; inset: 0;
+    background: var(--border);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .slider::before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(18px); }
+
+  /* File upload area */
+  .upload-area {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .upload-area:hover, .upload-area.drag-over {
+    border-color: var(--accent);
+    background: #7c3aed11;
+    color: var(--text);
+  }
+  .upload-area input { display: none; }
+
+  .upload-icon { font-size: 1.5rem; margin-bottom: 4px; }
+
+  .rag-stats {
+    font-size: 0.75rem;
+    color: var(--accent3);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Sidebar buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 500;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    width: 100%;
+  }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid #ef444433;
+    width: 100%;
+  }
+  .btn-danger:hover { background: #ef444411; }
+
+  /* API key input */
+  .api-input {
+    width: 100%;
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.82rem;
+    outline: none;
+    font-family: monospace;
+    margin-bottom: 6px;
+  }
+  .api-input:focus { border-color: var(--accent); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    width: 100%;
+  }
+  .btn-primary:hover { background: #6d28d9; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* MCP tools list */
+  .tool-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #7c3aed22;
+    border: 1px solid #7c3aed44;
+    color: #a78bfa;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.72rem;
+    margin: 2px;
+  }
+
+  /* ── Main Chat ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .chat-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+
+  .chat-title {
+    font-size: 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .session-badge {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-family: monospace;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Message bubbles */
+  .msg {
+    display: flex;
+    gap: 10px;
+    max-width: 85%;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { flex-direction: row-reverse; align-self: flex-end; }
+  .msg.bot { align-self: flex-start; }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .avatar.bot { background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .avatar.user { background: linear-gradient(135deg, #0891b2, #0e7490); }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    max-width: 100%;
+    word-break: break-word;
+  }
+
+  .msg.user .bubble {
+    background: var(--user-bubble);
+    border-radius: 16px 16px 4px 16px;
+    border: 1px solid #4c1d9544;
+  }
+
+  .msg.bot .bubble {
+    background: var(--bot-bubble);
+    border-radius: 16px 16px 16px 4px;
+    border: 1px solid var(--border);
+  }
+
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .tool-badge {
+    background: #7c3aed22;
+    border: 1px solid #7c3aed44;
+    color: #a78bfa;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+  }
+
+  .rag-badge {
+    background: #06b6d422;
+    border: 1px solid #06b6d444;
+    color: #67e8f9;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+  }
+
+  /* Sources accordion */
+  .sources {
+    margin-top: 8px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .sources summary {
+    cursor: pointer;
+    color: var(--accent2);
+    font-size: 0.72rem;
+    user-select: none;
+    margin-bottom: 4px;
+  }
+
+  .source-item {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    max-height: 80px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+
+  /* Typing indicator */
+  .typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 16px;
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 16px 4px;
+    width: fit-content;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: bounce 1.4s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+    40% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* ── Input Bar ── */
+  .input-bar {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrapper {
+    flex: 1;
+    display: flex;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .input-wrapper:focus-within { border-color: var(--accent); }
+
+  #userInput {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-family: inherit;
+    resize: none;
+    max-height: 120px;
+    min-height: 46px;
+  }
+
+  #userInput::placeholder { color: var(--text-muted); }
+
+  .voice-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.15s;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    border-radius: 0;
+  }
+  .voice-btn:hover { color: var(--accent2); }
+  .voice-btn.recording {
+    color: var(--danger);
+    animation: voicePulse 1s infinite;
+  }
+
+  @keyframes voicePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .send-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px; height: 46px;
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #fff;
+    font-size: 1rem;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { background: #6d28d9; }
+  .send-btn:active { transform: scale(0.95); }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* TTS controls */
+  .tts-bar {
+    padding: 6px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--surface);
+  }
+
+  .tts-bar label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+
+  /* Scrollbar */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Welcome message */
+  .welcome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 40px;
+  }
+  .welcome-icon { font-size: 3rem; filter: drop-shadow(0 0 20px #7c3aed88); }
+  .welcome h2 { font-size: 1.3rem; color: var(--text); font-weight: 600; }
+  .welcome p { font-size: 0.85rem; max-width: 400px; line-height: 1.6; }
+  .welcome-features {
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px;
+  }
+  .feature-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  /* Notification toast */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 0.82rem;
+    z-index: 999;
+    animation: fadeUp 0.3s ease;
+    max-width: 280px;
+  }
+
+  /* Mobile responsive */
+  @media (max-width: 640px) {
+    .sidebar { width: 0; min-width: 0; overflow: hidden; position: absolute; z-index: 10; height: 100%; transition: width 0.3s; }
+    .sidebar.open { width: 280px; min-width: 280px; box-shadow: 4px 0 30px #0008; }
+    .hamburger { display: flex !important; }
+  }
+
+  .hamburger {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px; height: 36px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 1rem;
+  }
+
+  /* Voice waveform visual */
+  .voice-wave {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    height: 20px;
+  }
+  .voice-wave.active { display: flex; }
+  .wave-bar {
+    width: 3px;
+    background: var(--danger);
+    border-radius: 2px;
+    animation: wave 1s infinite;
+  }
+  .wave-bar:nth-child(1) { animation-delay: 0s; }
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+  @keyframes wave {
+    0%, 100% { height: 4px; }
+    50% { height: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <span class="logo-icon">🤖</span>
+      VoiceRAG Bot
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:0.75rem;color:var(--text-muted)">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting...</span>
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="section">
+    <div class="section-title">⚙️ Groq API Key</div>
+    <input type="password" class="api-input" id="apiKey" placeholder="gsk_..." />
+    <button class="btn btn-primary" onclick="saveApiKey()">💾 Save Key</button>
+  </div>
+
+  <!-- Model -->
+  <div class="section">
+    <div class="section-title">🧠 Model</div>
+    <select id="modelSelect">
+      <option value="llama3-8b-8192">LLaMA 3 8B (Fast)</option>
+      <option value="llama3-70b-8192">LLaMA 3 70B (Smart)</option>
+      <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+      <option value="gemma2-9b-it">Gemma 2 9B</option>
+    </select>
+  </div>
+
+  <!-- Features -->
+  <div class="section">
+    <div class="section-title">⚡ Features</div>
+    <div class="toggle-row">
+      <span class="toggle-label">📚 RAG (Knowledge Base)</span>
+      <label class="switch"><input type="checkbox" id="useRag" checked/><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">🛠️ MCP Tools</span>
+      <label class="switch"><input type="checkbox" id="useMcp" checked/><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">🔊 Auto TTS</span>
+      <label class="switch"><input type="checkbox" id="autoTts"/><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <!-- MCP Tools -->
+  <div class="section">
+    <div class="section-title">🛠️ MCP Tools</div>
+    <div id="mcpTools">
+      <span class="tool-tag">⏰ get_time</span>
+      <span class="tool-tag">📝 word_count</span>
+      <span class="tool-tag">🔍 search_docs</span>
+    </div>
+  </div>
+
+  <!-- RAG Upload -->
+  <div class="section">
+    <div class="section-title">📚 Knowledge Base (RAG)</div>
+    <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="upload-icon">📂</div>
+      <div>Drop files here or click</div>
+      <div style="font-size:0.7rem;margin-top:2px;color:#64748b">PDF, TXT, MD, JSON</div>
+      <input type="file" id="fileInput" accept=".pdf,.txt,.md,.json" multiple onchange="handleFileUpload(this)"/>
+    </div>
+    <div class="rag-stats" id="ragStats">No documents loaded</div>
+    <div style="height:6px"></div>
+    <button class="btn btn-danger" onclick="clearRag()">🗑️ Clear Knowledge Base</button>
+  </div>
+
+  <!-- Session -->
+  <div class="section">
+    <div class="section-title">💬 Session</div>
+    <button class="btn btn-ghost" onclick="clearSession()" style="margin-bottom:6px">🧹 Clear Chat History</button>
+    <button class="btn btn-ghost" onclick="exportChat()">⬇️ Export Chat</button>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="chat-header">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="hamburger" onclick="toggleSidebar()">☰</button>
+      <div class="chat-title">
+        💬 Chat
+        <span class="session-badge" id="sessionBadge">session-xxxx</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="voice-wave" id="voiceWave">
+        <div class="wave-bar" style="height:6px"></div>
+        <div class="wave-bar" style="height:12px"></div>
+        <div class="wave-bar" style="height:18px"></div>
+        <div class="wave-bar" style="height:12px"></div>
+        <div class="wave-bar" style="height:6px"></div>
+      </div>
+      <span id="recordingLabel" style="font-size:0.75rem;color:var(--danger);display:none">Recording...</span>
+    </div>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="welcome" id="welcomeScreen">
+      <div class="welcome-icon">🤖</div>
+      <h2>VoiceRAG Chatbot</h2>
+      <p>Ask anything, upload documents for RAG context, or use your voice. Powered by Groq LLM.</p>
+      <div class="welcome-features">
+        <span class="feature-chip">🎙️ Voice Input & Output</span>
+        <span class="feature-chip">📚 RAG Documents</span>
+        <span class="feature-chip">🛠️ MCP Tools</span>
+        <span class="feature-chip">⚡ Groq LLM</span>
+        <span class="feature-chip">🧠 Multi-Model</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TTS bar -->
+  <div class="tts-bar">
+    <span>🔊 TTS:</span>
+    <label>
+      Speed:
+      <input type="range" id="ttsRate" min="0.5" max="2" step="0.1" value="1" style="width:80px;accent-color:var(--accent)">
+    </label>
+    <label>
+      Pitch:
+      <input type="range" id="ttsPitch" min="0.5" max="2" step="0.1" value="1" style="width:80px;accent-color:var(--accent)">
+    </label>
+    <button class="btn btn-ghost" style="padding:3px 10px;font-size:0.72rem" onclick="stopTTS()">⏹ Stop</button>
+  </div>
+
+  <div class="input-bar">
+    <div class="input-wrapper">
+      <textarea id="userInput" placeholder="Ask anything... (Shift+Enter for newline)" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="voice-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice input (Ctrl+M)">🎙️</button>
+    </div>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</main>
+
+<script>
+// ── State ──
+const API_BASE = window.location.origin;
+let sessionId = 'session-' + Math.random().toString(36).slice(2, 8);
+let isRecording = false;
+let recognition = null;
+let synth = window.speechSynthesis;
+let chatHistory = [];
+
+document.getElementById('sessionBadge').textContent = sessionId;
+
+// ── Init ──
+window.addEventListener('DOMContentLoaded', async () => {
+  await checkStatus();
+  loadApiKey();
+  initDragDrop();
+  initSpeechRecognition();
+});
+
+async function checkStatus() {
+  try {
+    const r = await fetch(`${API_BASE}/status`);
+    if (r.ok) {
+      const d = await r.json();
+      document.getElementById('statusDot').style.background = '#10b981';
+      document.getElementById('statusText').textContent = `Online · ${d.rag_chunks} RAG chunks`;
+      if (d.rag_chunks > 0) {
+        document.getElementById('ragStats').textContent = `📦 ${d.rag_chunks} chunks indexed`;
+      }
+      // Populate MCP tools
+      const tc = document.getElementById('mcpTools');
+      tc.innerHTML = d.mcp_tools.map(t => `<span class="tool-tag">⚙️ ${t}</span>`).join('');
+    }
+  } catch {
+    document.getElementById('statusDot').style.background = '#ef4444';
+    document.getElementById('statusText').textContent = 'Offline';
+  }
+}
+
+function loadApiKey() {
+  const k = localStorage.getItem('groq_api_key');
+  if (k) document.getElementById('apiKey').value = k;
+}
+
+async function saveApiKey() {
+  const k = document.getElementById('apiKey').value.trim();
+  if (!k) return showToast('⚠️ Enter a Groq API key first');
+  localStorage.setItem('groq_api_key', k);
+  // Test it
+  try {
+    const r = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Groq-API-Key': k
+      },
+      body: JSON.stringify({ message: 'hi', session_id: 'test-key', model: 'llama3-8b-8192' })
+    });
+    if (r.ok) showToast('✅ API key saved & verified!');
+    else showToast('✅ API key saved (could not verify)');
+  } catch {
+    showToast('✅ API key saved locally');
+  }
+}
+
+// ── Chat ──
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  hideWelcome();
+  addMessage(text, 'user');
+  input.value = '';
+  autoResize(input);
+
+  const typingEl = showTyping();
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    const apiKey = localStorage.getItem('groq_api_key');
+    if (apiKey) headers['X-Groq-API-Key'] = apiKey;
+
+    const r = await fetch(`${API_BASE}/chat`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        message: text,
+        session_id: sessionId,
+        model: document.getElementById('modelSelect').value,
+        use_rag: document.getElementById('useRag').checked,
+        use_mcp: document.getElementById('useMcp').checked
+      })
+    });
+
+    const data = await r.json();
+    removeTyping(typingEl);
+
+    if (!r.ok) {
+      addMessage(`❌ Error: ${data.detail || 'Unknown error'}`, 'bot', [], null);
+      return;
+    }
+
+    addMessage(data.reply, 'bot', data.sources || [], data.tool_used);
+
+    if (document.getElementById('autoTts').checked) {
+      speak(data.reply);
+    }
+
+  } catch (e) {
+    removeTyping(typingEl);
+    addMessage(`❌ Network error: ${e.message}`, 'bot', [], null);
+  }
+}
+
+function addMessage(text, role, sources = [], toolUsed = null) {
+  const msgs = document.getElementById('messages');
+  const wrapper = document.createElement('div');
+  wrapper.className = `msg ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role}`;
+  avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+  const inner = document.createElement('div');
+  inner.style.maxWidth = '100%';
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+
+  const meta = document.createElement('div');
+  meta.className = 'msg-meta';
+  meta.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  if (toolUsed) {
+    const tb = document.createElement('span');
+    tb.className = 'tool-badge';
+    tb.textContent = `🛠️ ${toolUsed}`;
+    meta.appendChild(tb);
+  }
+
+  if (sources && sources.length > 0) {
+    const rb = document.createElement('span');
+    rb.className = 'rag-badge';
+    rb.textContent = `📚 ${sources.length} sources`;
+    meta.appendChild(rb);
+  }
+
+  inner.appendChild(bubble);
+  inner.appendChild(meta);
+
+  if (sources && sources.length > 0) {
+    const details = document.createElement('details');
+    details.className = 'sources';
+    const summary = document.createElement('summary');
+    summary.textContent = `📖 View retrieved sources (${sources.length})`;
+    details.appendChild(summary);
+    sources.forEach((s, i) => {
+      const item = document.createElement('div');
+      item.className = 'source-item';
+      item.textContent = `[${i+1}] ${s}`;
+      details.appendChild(item);
+    });
+    inner.appendChild(details);
+  }
+
+  // TTS button for bot messages
+  if (role === 'bot') {
+    const ttsBtn = document.createElement('button');
+    ttsBtn.className = 'btn btn-ghost';
+    ttsBtn.style.cssText = 'padding:3px 8px;font-size:0.7rem;margin-top:4px;width:auto';
+    ttsBtn.textContent = '🔊 Read';
+    ttsBtn.onclick = () => speak(text);
+    inner.appendChild(ttsBtn);
+  }
+
+  wrapper.appendChild(avatar);
+  wrapper.appendChild(inner);
+  msgs.appendChild(wrapper);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  chatHistory.push({ role, text });
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const wrapper = document.createElement('div');
+  wrapper.className = 'msg bot';
+  wrapper.id = 'typing';
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar bot';
+  avatar.textContent = '🤖';
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  indicator.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  wrapper.appendChild(avatar);
+  wrapper.appendChild(indicator);
+  msgs.appendChild(wrapper);
+  msgs.scrollTop = msgs.scrollHeight;
+  return wrapper;
+}
+
+function removeTyping(el) {
+  el?.remove();
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcomeScreen');
+  if (w) w.remove();
+}
+
+// ── TTS ──
+function speak(text) {
+  synth.cancel();
+  const clean = text.replace(/[*_`#]/g, '');
+  const utter = new SpeechSynthesisUtterance(clean);
+  utter.rate = parseFloat(document.getElementById('ttsRate').value);
+  utter.pitch = parseFloat(document.getElementById('ttsPitch').value);
+  synth.speak(utter);
+}
+
+function stopTTS() { synth.cancel(); }
+
+// ── Voice Input (STT) ──
+function initSpeechRecognition() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('voiceBtn').title = 'Speech recognition not supported in this browser';
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onresult = (e) => {
+    const transcript = Array.from(e.results).map(r => r[0].transcript).join('');
+    document.getElementById('userInput').value = transcript;
+    autoResize(document.getElementById('userInput'));
+    if (e.results[e.results.length - 1].isFinal) {
+      stopRecording();
+      setTimeout(sendMessage, 300);
+    }
+  };
+
+  recognition.onerror = (e) => {
+    stopRecording();
+    showToast(`🎙️ Voice error: ${e.error}`);
+  };
+
+  recognition.onend = () => stopRecording();
+}
+
+function toggleVoice() {
+  if (!recognition) { showToast('Speech not supported'); return; }
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+function startRecording() {
+  isRecording = true;
+  recognition.start();
+  document.getElementById('voiceBtn').classList.add('recording');
+  document.getElementById('voiceBtn').textContent = '⏹️';
+  document.getElementById('voiceWave').classList.add('active');
+  document.getElementById('recordingLabel').style.display = 'inline';
+}
+
+function stopRecording() {
+  isRecording = false;
+  recognition?.stop();
+  document.getElementById('voiceBtn').classList.remove('recording');
+  document.getElementById('voiceBtn').textContent = '🎙️';
+  document.getElementById('voiceWave').classList.remove('active');
+  document.getElementById('recordingLabel').style.display = 'none';
+}
+
+// Keyboard shortcut Ctrl+M for mic
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'm') { e.preventDefault(); toggleVoice(); }
+});
+
+// ── File Upload ──
+function initDragDrop() {
+  const zone = document.getElementById('dropZone');
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    handleFileUpload({ files: e.dataTransfer.files });
+  });
+}
+
+async function handleFileUpload(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+
+  for (const file of files) {
+    showToast(`📤 Uploading ${file.name}...`);
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const r = await fetch(`${API_BASE}/upload`, { method: 'POST', body: fd });
+      const d = await r.json();
+      if (r.ok) {
+        showToast(`✅ ${d.message}`);
+        document.getElementById('ragStats').textContent = `📦 ${d.chunks} chunks indexed`;
+      } else {
+        showToast(`❌ Upload failed: ${d.detail}`);
+      }
+    } catch (e) {
+      showToast(`❌ Upload error: ${e.message}`);
+    }
+  }
+  document.getElementById('fileInput').value = '';
+}
+
+async function clearRag() {
+  const r = await fetch(`${API_BASE}/clear-rag`, { method: 'POST' });
+  if (r.ok) {
+    document.getElementById('ragStats').textContent = 'No documents loaded';
+    showToast('🗑️ Knowledge base cleared');
+  }
+}
+
+async function clearSession() {
+  await fetch(`${API_BASE}/clear`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ session_id: sessionId })
+  });
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = '';
+  chatHistory = [];
+  showToast('🧹 Chat history cleared');
+  // Re-add welcome
+  msgs.innerHTML = `
+  <div class="welcome" id="welcomeScreen">
+    <div class="welcome-icon">🤖</div>
+    <h2>VoiceRAG Chatbot</h2>
+    <p>Ask anything, upload documents for RAG context, or use your voice.</p>
+  </div>`;
+}
+
+function exportChat() {
+  if (!chatHistory.length) { showToast('No chat to export'); return; }
+  const text = chatHistory.map(m => `[${m.role.toUpperCase()}]\n${m.text}`).join('\n\n---\n\n');
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `chat-${sessionId}.txt`;
+  a.click();
+}
+
+// ── Utils ──
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+let toastTimeout;
+function showToast(msg, duration = 3000) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.remove(), duration);
+}
+</script>
+</body>
+</html>
